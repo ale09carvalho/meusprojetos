@@ -1,0 +1,56 @@
+# Build
+bin/
+obj/
+out/
+publish/
+*.pdb
+*.cache
+*.log
+
+# Visual Studio / Rider / VS Code
+.vs/
+.vscode/
+*.user
+*.userosscache
+*.suo
+*.rsuser
+*.sln.docstates
+.idea/
+*.DotSettings.user
+
+# .NET
+project.lock.json
+project.fragment.lock.json
+artifacts/
+*.nupkg
+*.snupkg
+
+# SQLite (dados locais — não versionar)
+**/data/*.db
+**/data/*.db-shm
+**/data/*.db-wal
+*.db
+*.db-shm
+*.db-wal
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Ambiente / secrets
+.env
+.env.*
+appsettings.*.local.json
+secrets.json
+
+# Testes / coverage
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+
+# Outros
+*.tmp
+*.temp
+*~

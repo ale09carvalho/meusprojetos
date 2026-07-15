@@ -1,0 +1,88 @@
+﻿@page
+@model ControleBancoHora.Pages.IndexModel
+@using ControleBancoHora.Services
+@{
+    ViewData["Title"] = "Banco de horas";
+    var saldoClass = Model.Banco.SaldoTotalMinutos switch
+    {
+        > 0 => "saldo-positivo",
+        < 0 => "saldo-negativo",
+        _ => "saldo-zerado"
+    };
+}
+
+<section class="hero-resumo">
+    <p class="eyebrow">Controle de ponto</p>
+    <h1>Banco de horas</h1>
+    <p class="subtitulo">Jornada: 08:00–18:00 · almoço 1h · meta @TempoHelper.FormatarDuracao(Model.MinutosJornada)/dia</p>
+
+    <div class="painel-saldo @saldoClass">
+        <span class="painel-label">@Model.Banco.Status</span>
+        <strong class="painel-valor">@TempoHelper.FormatarMinutos(Model.Banco.SaldoTotalMinutos)</strong>
+    </div>
+
+    <a class="btn btn-primary btn-lg" asp-page="/Registrar">Lançar registro do dia</a>
+</section>
+
+@if (!string.IsNullOrEmpty(Model.Mensagem))
+{
+    <div class="alert alert-success mt-3">@Model.Mensagem</div>
+}
+
+<section class="historico mt-4">
+    <h2>Histórico</h2>
+
+    @if (Model.Banco.Dias.Count == 0)
+    {
+        <p class="texto-vazio">Nenhum ponto lançado ainda. Use o botão acima para registrar entrada, almoço e saída.</p>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Entrada</th>
+                        <th>Almoço</th>
+                        <th>Retorno</th>
+                        <th>Saída</th>
+                        <th>Trabalhado</th>
+                        <th>Saldo</th>
+                        <th>Situação</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var dia in Model.Banco.Dias)
+                {
+                    var r = dia.Registro;
+                    var linhaClass = dia.SaldoMinutos switch
+                    {
+                        > 0 => "text-success",
+                        < 0 => "text-danger",
+                        _ => "text-secondary"
+                    };
+                    <tr>
+                        <td>@r.Data.ToString("dd/MM/yyyy")</td>
+                        <td>@r.Entrada.ToString("HH:mm")</td>
+                        <td>@r.SaidaAlmoco.ToString("HH:mm")</td>
+                        <td>@r.RetornoAlmoco.ToString("HH:mm")</td>
+                        <td>@r.Saida.ToString("HH:mm")</td>
+                        <td>@TempoHelper.FormatarDuracao(dia.MinutosTrabalhados)</td>
+                        <td class="@linhaClass fw-semibold">@TempoHelper.FormatarMinutos(dia.SaldoMinutos)</td>
+                        <td class="@linhaClass">@dia.Status</td>
+                        <td class="text-end text-nowrap">
+                            <a class="btn btn-sm btn-outline-secondary" asp-page="/Registrar" asp-route-id="@r.Id">Editar</a>
+                            <form method="post" asp-page-handler="Excluir" class="d-inline" onsubmit="return confirm('Excluir este dia?');">
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

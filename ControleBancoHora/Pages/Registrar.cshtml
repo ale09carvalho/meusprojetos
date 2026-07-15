@@ -1,0 +1,68 @@
+@page "{id:int?}"
+@model ControleBancoHora.Pages.RegistrarModel
+@{
+    ViewData["Title"] = Model.Editando ? "Editar registro" : "Lançar registro";
+}
+
+<section class="form-registro">
+    <p class="eyebrow">Ponto eletrônico</p>
+    <h1>@(Model.Editando ? "Editar dia" : "Lançar horários do dia")</h1>
+    <p class="subtitulo">Informe os horários do comprovante de registro de ponto (entrada, almoço e saída).</p>
+
+    @if (!string.IsNullOrEmpty(Model.Erro))
+    {
+        <div class="alert alert-danger">@Model.Erro</div>
+    }
+
+    <form method="post" class="card-form">
+        <input type="hidden" asp-for="Input.Id" />
+
+        <div class="mb-3">
+            <label asp-for="Input.Data" class="form-label"></label>
+            <input asp-for="Input.Data" class="form-control" />
+            <span asp-validation-for="Input.Data" class="text-danger"></span>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="Input.Entrada" class="form-label"></label>
+                <input asp-for="Input.Entrada" class="form-control" />
+                <span asp-validation-for="Input.Entrada" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.SaidaAlmoco" class="form-label"></label>
+                <input asp-for="Input.SaidaAlmoco" class="form-control" />
+                <span asp-validation-for="Input.SaidaAlmoco" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.RetornoAlmoco" class="form-label"></label>
+                <input asp-for="Input.RetornoAlmoco" class="form-control" />
+                <span asp-validation-for="Input.RetornoAlmoco" class="text-danger"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Input.Saida" class="form-label"></label>
+                <input asp-for="Input.Saida" class="form-control" />
+                <span asp-validation-for="Input.Saida" class="text-danger"></span>
+            </div>
+        </div>
+
+        <div class="mt-3 mb-3">
+            <label asp-for="Input.Observacao" class="form-label"></label>
+            <input asp-for="Input.Observacao" class="form-control" placeholder="Opcional" />
+            <span asp-validation-for="Input.Observacao" class="text-danger"></span>
+        </div>
+
+        <div class="dica">
+            Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h
+        </div>
+
+        <div class="acoes mt-3">
+            <button type="submit" class="btn btn-primary">Salvar e calcular</button>
+            <a class="btn btn-outline-secondary" asp-page="/Index">Cancelar</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

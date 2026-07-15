@@ -1,0 +1,161 @@
+:root {
+  --ink: #1a2332;
+  --muted: #5c6b7a;
+  --line: #d7dee7;
+  --surface: #f3f6f9;
+  --accent: #0b6e4f;
+  --accent-soft: #d8f3e7;
+  --warn: #9b2c2c;
+  --warn-soft: #fde8e8;
+  --neutral: #334155;
+  --neutral-soft: #e8edf2;
+}
+
+html {
+  font-size: 15px;
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+  color: var(--ink);
+  background:
+    radial-gradient(ellipse 80% 50% at 10% -10%, #dce9e2 0%, transparent 55%),
+    radial-gradient(ellipse 70% 40% at 100% 0%, #e4ebf5 0%, transparent 50%),
+    var(--surface);
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+}
+
+.navbar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--accent) !important;
+}
+
+.eyebrow {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.subtitulo {
+  color: var(--muted);
+  max-width: 36rem;
+}
+
+.hero-resumo h1,
+.form-registro h1 {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.5rem;
+}
+
+.painel-saldo {
+  margin: 1.5rem 0;
+  padding: 1.25rem 1.5rem;
+  border-radius: 12px;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: min(100%, 320px);
+  border: 1px solid var(--line);
+}
+
+.painel-label {
+  font-size: 0.95rem;
+}
+
+.painel-valor {
+  font-size: 2rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+
+.saldo-positivo {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.saldo-negativo {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.saldo-zerado {
+  background: var(--neutral-soft);
+  color: var(--neutral);
+}
+
+.historico h2 {
+  font-size: 1.25rem;
+  font-weight: 650;
+  margin-bottom: 1rem;
+}
+
+.texto-vazio {
+  color: var(--muted);
+}
+
+.card-form {
+  margin-top: 1.25rem;
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  max-width: 640px;
+}
+
+.dica {
+  font-size: 0.9rem;
+  color: var(--muted);
+  padding: 0.75rem 1rem;
+  background: var(--neutral-soft);
+  border-radius: 8px;
+}
+
+.acoes {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.btn-primary:hover {
+  background-color: #095c42;
+  border-color: #095c42;
+}
+
+.footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  white-space: nowrap;
+  line-height: 60px;
+  background: transparent;
+}
+
+.btn:focus,
+.btn:active:focus,
+.btn-link.nav-link:focus,
+.form-control:focus,
+.form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem rgba(11, 110, 79, 0.35);
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}

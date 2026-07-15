@@ -1,0 +1,42 @@
+using ControleBancoHora.Data;
+using ControleBancoHora.Models;
+using ControleBancoHora.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace ControleBancoHora.Pages;
+
+public class IndexModel(
+    AppDbContext db,
+    BancoHorasCalculator calculator,
+    IOptions<JornadaOptions> jornadaOptions) : PageModel
+{
+    public ResumoBancoHoras Banco { get; private set; } = new();
+
+    public int MinutosJornada { get; private set; }
+
+    [TempData]
+    public string? Mensagem { get; set; }
+
+    public async Task OnGetAsync()
+    {
+        MinutosJornada = jornadaOptions.Value.MinutosJornada;
+        var registros = await db.Registros.AsNoTracking().ToListAsync();
+        Banco = calculator.CalcularBanco(registros);
+    }
+
+    public async Task<IActionResult> OnPostExcluirAsync(int id)
+    {
+        var registro = await db.Registros.FindAsync(id);
+        if (registro is not null)
+        {
+            db.Registros.Remove(registro);
+            await db.SaveChangesAsync();
+            Mensagem = $"Registro de {registro.Data:dd/MM/yyyy} excluído.";
+        }
+
+        return RedirectToPage();
+    }
+}
