@@ -14,6 +14,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             entity.HasKey(e => e.Id);
             entity.HasIndex(e => e.Data).IsUnique();
             entity.Property(e => e.Observacao).HasMaxLength(500);
+            entity.Property(e => e.AnexoNomeOriginal).HasMaxLength(260);
+            entity.Property(e => e.AnexoArquivo).HasMaxLength(260);
         });
     }
 }

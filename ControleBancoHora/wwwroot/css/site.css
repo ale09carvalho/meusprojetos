@@ -127,6 +127,20 @@ body {
   flex-wrap: wrap;
 }
 
+.obs-celula {
+  max-width: 220px;
+  white-space: normal;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.bloco-anexo .anexo-atual {
+  padding: 0.65rem 0.85rem;
+  background: var(--accent-soft);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
 .btn-primary {
   background-color: var(--accent);
   border-color: var(--accent);

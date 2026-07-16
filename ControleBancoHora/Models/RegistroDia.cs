@@ -17,5 +17,18 @@ public class RegistroDia
 
     public TimeOnly Saida { get; set; }
 
+    /// <summary>
+    /// Justificativa (consulta, dispensa, atestado, declaração etc.).
+    /// </summary>
     public string? Observacao { get; set; }
+
+    /// <summary>
+    /// Nome original do arquivo anexado (atestado/declaração).
+    /// </summary>
+    public string? AnexoNomeOriginal { get; set; }
+
+    /// <summary>
+    /// Nome do arquivo salvo em data/anexos.
+    /// </summary>
+    public string? AnexoArquivo { get; set; }
 }

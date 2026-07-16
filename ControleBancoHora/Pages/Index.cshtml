@@ -50,6 +50,8 @@
                         <th>Trabalhado</th>
                         <th>Saldo</th>
                         <th>Situação</th>
+                        <th>Observação</th>
+                        <th>Anexo</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -72,6 +74,17 @@
                         <td>@TempoHelper.FormatarDuracao(dia.MinutosTrabalhados)</td>
                         <td class="@linhaClass fw-semibold">@TempoHelper.FormatarMinutos(dia.SaldoMinutos)</td>
                         <td class="@linhaClass">@dia.Status</td>
+                        <td class="obs-celula">@(string.IsNullOrWhiteSpace(r.Observacao) ? "—" : r.Observacao)</td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(r.AnexoArquivo))
+                            {
+                                <a class="btn btn-sm btn-outline-success" asp-page="/Index" asp-page-handler="Anexo" asp-route-id="@r.Id" title="@r.AnexoNomeOriginal">Ver anexo</a>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
                         <td class="text-end text-nowrap">
                             <a class="btn btn-sm btn-outline-secondary" asp-page="/Registrar" asp-route-id="@r.Id">Editar</a>
                             <form method="post" asp-page-handler="Excluir" class="d-inline" onsubmit="return confirm('Excluir este dia?');">

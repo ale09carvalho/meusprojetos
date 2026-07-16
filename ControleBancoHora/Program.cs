@@ -6,6 +6,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.Configure<JornadaOptions>(builder.Configuration.GetSection("Jornada"));
 builder.Services.AddScoped<BancoHorasCalculator>();
+builder.Services.AddSingleton<AnexoStorage>();
 
 var dataDir = Path.Combine(builder.Environment.ContentRootPath, "data");
 Directory.CreateDirectory(dataDir);
@@ -21,7 +22,7 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
+    await DbSchema.EnsureUpdatedAsync(db);
 }
 
 if (!app.Environment.IsDevelopment())

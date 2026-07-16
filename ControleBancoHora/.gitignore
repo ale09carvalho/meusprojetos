@@ -2,5 +2,7 @@ bin/
 obj/
 data/*.db-shm
 data/*.db-wal
+data/anexos/*
+!data/anexos/.gitkeep
 *.user
 .vs/

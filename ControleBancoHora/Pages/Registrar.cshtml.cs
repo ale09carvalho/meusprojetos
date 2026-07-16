@@ -12,6 +12,7 @@ namespace ControleBancoHora.Pages;
 public class RegistrarModel(
     AppDbContext db,
     BancoHorasCalculator calculator,
+    AnexoStorage anexos,
     IOptions<JornadaOptions> jornadaOptions) : PageModel
 {
     private readonly JornadaOptions _jornada = jornadaOptions.Value;
@@ -19,9 +20,17 @@ public class RegistrarModel(
     [BindProperty]
     public InputModel Input { get; set; } = new();
 
+    [BindProperty]
+    public IFormFile? ArquivoAnexo { get; set; }
+
+    [BindProperty]
+    public bool RemoverAnexo { get; set; }
+
     public string? Erro { get; set; }
 
     public bool Editando => Input.Id.HasValue;
+
+    public string? AnexoAtual => Input.AnexoNomeOriginal;
 
     public async Task<IActionResult> OnGetAsync(int? id)
     {
@@ -51,6 +60,13 @@ public class RegistrarModel(
         if (!ModelState.IsValid)
             return Page();
 
+        var validacaoAnexo = AnexoStorage.Validar(ArquivoAnexo);
+        if (validacaoAnexo is not null)
+        {
+            Erro = validacaoAnexo;
+            return Page();
+        }
+
         var registro = Input.ToEntity();
         var validacao = calculator.Validar(registro);
         if (validacao is not null)
@@ -68,9 +84,11 @@ public class RegistrarModel(
             return Page();
         }
 
+        RegistroDia salvo;
         if (Input.Id is null)
         {
             db.Registros.Add(registro);
+            salvo = registro;
         }
         else
         {
@@ -84,13 +102,31 @@ public class RegistrarModel(
             existente.RetornoAlmoco = registro.RetornoAlmoco;
             existente.Saida = registro.Saida;
             existente.Observacao = registro.Observacao;
+            salvo = existente;
+        }
+
+        if (RemoverAnexo && !string.IsNullOrWhiteSpace(salvo.AnexoArquivo))
+        {
+            anexos.Excluir(salvo.AnexoArquivo);
+            salvo.AnexoArquivo = null;
+            salvo.AnexoNomeOriginal = null;
+        }
+
+        if (ArquivoAnexo is not null && ArquivoAnexo.Length > 0)
+        {
+            if (!string.IsNullOrWhiteSpace(salvo.AnexoArquivo))
+                anexos.Excluir(salvo.AnexoArquivo);
+
+            var (nomeOriginal, nomeArquivo) = await anexos.SalvarAsync(ArquivoAnexo, salvo.Data);
+            salvo.AnexoNomeOriginal = nomeOriginal;
+            salvo.AnexoArquivo = nomeArquivo;
         }
 
         await db.SaveChangesAsync();
 
-        var resumo = calculator.CalcularDia(registro);
+        var resumo = calculator.CalcularDia(salvo);
         TempData["Mensagem"] =
-            $"Dia {registro.Data:dd/MM/yyyy} salvo. Trabalhado: {TempoHelper.FormatarDuracao(resumo.MinutosTrabalhados)}. " +
+            $"Dia {salvo.Data:dd/MM/yyyy} salvo. Trabalhado: {TempoHelper.FormatarDuracao(resumo.MinutosTrabalhados)}. " +
             $"Saldo: {TempoHelper.FormatarMinutos(resumo.SaldoMinutos)} ({resumo.Status}).";
 
         return RedirectToPage("/Index");
@@ -125,9 +161,13 @@ public class RegistrarModel(
         [DataType(DataType.Time)]
         public TimeOnly Saida { get; set; }
 
-        [Display(Name = "Observação")]
+        [Display(Name = "Observação / justificativa")]
         [StringLength(500)]
         public string? Observacao { get; set; }
+
+        public string? AnexoNomeOriginal { get; set; }
+
+        public string? AnexoArquivo { get; set; }
 
         public RegistroDia ToEntity() => new()
         {
@@ -137,7 +177,9 @@ public class RegistrarModel(
             SaidaAlmoco = SaidaAlmoco,
             RetornoAlmoco = RetornoAlmoco,
             Saida = Saida,
-            Observacao = Observacao
+            Observacao = Observacao,
+            AnexoNomeOriginal = AnexoNomeOriginal,
+            AnexoArquivo = AnexoArquivo
         };
 
         public static InputModel FromEntity(RegistroDia r) => new()
@@ -148,7 +190,9 @@ public class RegistrarModel(
             SaidaAlmoco = r.SaidaAlmoco,
             RetornoAlmoco = r.RetornoAlmoco,
             Saida = r.Saida,
-            Observacao = r.Observacao
+            Observacao = r.Observacao,
+            AnexoNomeOriginal = r.AnexoNomeOriginal,
+            AnexoArquivo = r.AnexoArquivo
         };
     }
 }
