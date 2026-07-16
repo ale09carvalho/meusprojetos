@@ -18,6 +18,11 @@ public class RegistroDia
     public TimeOnly Saida { get; set; }
 
     /// <summary>
+    /// Sexta-feira com tarde em home office (manhã presencial + VPN 13:00–17:00).
+    /// </summary>
+    public bool HomeOffice { get; set; }
+
+    /// <summary>
     /// Justificativa (consulta, dispensa, atestado, declaração etc.).
     /// </summary>
     public string? Observacao { get; set; }

@@ -1,7 +1,9 @@
 @page "{id:int?}"
 @model ControleBancoHora.Pages.RegistrarModel
+@using ControleBancoHora.Services
 @{
     ViewData["Title"] = Model.Editando ? "Editar registro" : "Lançar registro";
+    var ho = Model.HomeOfficeSexta;
 }
 
 <section class="form-registro">
@@ -14,43 +16,56 @@
         <div class="alert alert-danger">@Model.Erro</div>
     }
 
-    <form method="post" enctype="multipart/form-data" class="card-form">
+    <div class="alerta-home-office @(Model.DiaHomeOffice ? "" : "d-none")" id="alerta-home-office">
+        <strong>Sexta — manhã presencial · tarde home office</strong>
+        <p class="mb-0">
+            Manhã no local · tarde VPN @ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm")
+            · meta 8h (igual aos demais dias)
+            · ADT DOC Nº 30 / BI DEC Nº 71.
+        </p>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="card-form" id="form-registro">
         <input type="hidden" asp-for="Input.Id" />
         <input type="hidden" asp-for="Input.AnexoNomeOriginal" />
         <input type="hidden" asp-for="Input.AnexoArquivo" />
+        <input type="hidden" asp-for="Input.HomeOffice" />
 
         <div class="mb-3">
             <label asp-for="Input.Data" class="form-label"></label>
-            <input asp-for="Input.Data" class="form-control" />
+            <input asp-for="Input.Data" class="form-control" id="campo-data" />
             <span asp-validation-for="Input.Data" class="text-danger"></span>
         </div>
 
         <div class="row g-3">
             <div class="col-md-6">
                 <label asp-for="Input.Entrada" class="form-label"></label>
-                <input asp-for="Input.Entrada" class="form-control" />
+                <input asp-for="Input.Entrada" class="form-control" id="campo-entrada" />
                 <span asp-validation-for="Input.Entrada" class="text-danger"></span>
+                <div class="form-text d-none" id="hint-manha">Manhã presencial</div>
             </div>
             <div class="col-md-6">
                 <label asp-for="Input.SaidaAlmoco" class="form-label"></label>
-                <input asp-for="Input.SaidaAlmoco" class="form-control" />
+                <input asp-for="Input.SaidaAlmoco" class="form-control" id="campo-saida-almoco" />
                 <span asp-validation-for="Input.SaidaAlmoco" class="text-danger"></span>
             </div>
             <div class="col-md-6">
                 <label asp-for="Input.RetornoAlmoco" class="form-label"></label>
-                <input asp-for="Input.RetornoAlmoco" class="form-control" />
+                <input asp-for="Input.RetornoAlmoco" class="form-control" id="campo-retorno-almoco" />
                 <span asp-validation-for="Input.RetornoAlmoco" class="text-danger"></span>
+                <div class="form-text d-none" id="hint-tarde">Início do home office (VPN)</div>
             </div>
             <div class="col-md-6">
                 <label asp-for="Input.Saida" class="form-label"></label>
-                <input asp-for="Input.Saida" class="form-control" />
+                <input asp-for="Input.Saida" class="form-control" id="campo-saida" />
                 <span asp-validation-for="Input.Saida" class="text-danger"></span>
+                <div class="form-text d-none" id="hint-saida">Fim do home office</div>
             </div>
         </div>
 
         <div class="mt-3 mb-3">
             <label asp-for="Input.Observacao" class="form-label"></label>
-            <textarea asp-for="Input.Observacao" class="form-control" rows="3"
+            <textarea asp-for="Input.Observacao" class="form-control" rows="3" id="campo-obs"
                       placeholder="Ex.: Saída antecipada — consulta médica; dispensa autorizada pelo chefe; atestado/declaração anexados."></textarea>
             <span asp-validation-for="Input.Observacao" class="text-danger"></span>
         </div>
@@ -72,8 +87,12 @@
             }
         </div>
 
-        <div class="dica">
+        <div class="dica" id="dica-calculo">
             Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h
+            @if (Model.DiaHomeOffice)
+            {
+                <text> · sexta: saída padrão @ho.Fim.ToString("HH:mm") (tarde HO)</text>
+            }
         </div>
 
         <div class="acoes mt-3">
@@ -85,4 +104,72 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const inicioHo = '@ho.Inicio.ToString("HH:mm")';
+            const fimHo = '@ho.Fim.ToString("HH:mm")';
+            const obsHo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ho.ObservacaoPadrao));
+            const ativo = @(ho.Ativo ? "true" : "false");
+            const todasSextas = @(ho.TodasAsSextas ? "true" : "false");
+            const datasHo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ho.Datas.Select(d => d.ToString("yyyy-MM-dd")).ToList()));
+
+            const data = document.getElementById('campo-data');
+            const homeHidden = document.querySelector('[name="Input.HomeOffice"]');
+            const alerta = document.getElementById('alerta-home-office');
+            const dica = document.getElementById('dica-calculo');
+            const entrada = document.getElementById('campo-entrada');
+            const saida = document.getElementById('campo-saida');
+            const saidaAlmoco = document.getElementById('campo-saida-almoco');
+            const retornoAlmoco = document.getElementById('campo-retorno-almoco');
+            const obs = document.getElementById('campo-obs');
+            const hints = ['hint-manha', 'hint-tarde', 'hint-saida'].map(id => document.getElementById(id));
+
+            function parseLocalDate(value) {
+                if (!value) return null;
+                const parts = value.split('-').map(Number);
+                if (parts.length !== 3) return null;
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            function ehHomeOffice(value) {
+                if (!ativo || !value) return false;
+                if (datasHo.indexOf(value) >= 0) return true;
+                if (!todasSextas) return false;
+                const dt = parseLocalDate(value);
+                return !!dt && dt.getDay() === 5;
+            }
+
+            function aplicarHomeOffice(isHo) {
+                if (homeHidden) homeHidden.value = isHo ? 'true' : 'false';
+                if (alerta) alerta.classList.toggle('d-none', !isHo);
+                hints.forEach(el => { if (el) el.classList.toggle('d-none', !isHo); });
+                if (dica) {
+                    dica.textContent = isHo
+                        ? `Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h · sexta: saída padrão ${fimHo} (tarde HO)`
+                        : 'Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h';
+                }
+                if (isHo) {
+                    entrada.value = '08:00';
+                    saidaAlmoco.value = '12:00';
+                    retornoAlmoco.value = inicioHo;
+                    saida.value = fimHo;
+                    if (obs && (!obs.value || obs.value.indexOf('Sexta:') === 0 || obs.value.indexOf('Home office') === 0))
+                        obs.value = obsHo;
+                } else {
+                    entrada.value = '08:00';
+                    saidaAlmoco.value = '12:00';
+                    retornoAlmoco.value = '13:00';
+                    saida.value = '18:00';
+                    if (obs && obs.value === obsHo) obs.value = '';
+                }
+            }
+
+            function atualizarPorData() {
+                if (!data) return;
+                aplicarHomeOffice(ehHomeOffice(data.value));
+            }
+
+            if (data) data.addEventListener('change', atualizarPorData);
+        })();
+    </script>
 }

@@ -14,7 +14,15 @@
 <section class="hero-resumo">
     <p class="eyebrow">Controle de ponto</p>
     <h1>Banco de horas</h1>
-    <p class="subtitulo">Jornada: 08:00–18:00 · almoço 1h · meta @TempoHelper.FormatarDuracao(Model.MinutosJornada)/dia</p>
+    <p class="subtitulo">
+        Jornada: 08:00–18:00 · almoço 1h · meta @TempoHelper.FormatarDuracao(Model.MinutosJornada)/dia
+        @if (Model.HomeOfficeSexta.Ativo)
+        {
+            <text>
+                · sextas: manhã presencial · tarde HO @Model.HomeOfficeSexta.Inicio.ToString("HH:mm")–@Model.HomeOfficeSexta.Fim.ToString("HH:mm")
+            </text>
+        }
+    </p>
 
     <div class="painel-saldo @saldoClass">
         <span class="painel-label">@Model.Banco.Status</span>
@@ -43,6 +51,7 @@
                 <thead>
                     <tr>
                         <th>Data</th>
+                        <th>Regime</th>
                         <th>Entrada</th>
                         <th>Almoço</th>
                         <th>Retorno</th>
@@ -67,6 +76,19 @@
                     };
                     <tr>
                         <td>@r.Data.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            @if (r.HomeOffice)
+                            {
+                                <span class="badge-home-office">
+                                    <span>Manhã/Presencial</span>
+                                    <span>Tarde/Home</span>
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">Presencial</span>
+                            }
+                        </td>
                         <td>@r.Entrada.ToString("HH:mm")</td>
                         <td>@r.SaidaAlmoco.ToString("HH:mm")</td>
                         <td>@r.RetornoAlmoco.ToString("HH:mm")</td>

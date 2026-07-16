@@ -32,18 +32,16 @@ public class RegistrarModel(
 
     public string? AnexoAtual => Input.AnexoNomeOriginal;
 
+    public bool DiaHomeOffice => calculator.EhHomeOfficeSexta(Input.Data) || Input.HomeOffice;
+
+    public HomeOfficeSextaOptions HomeOfficeSexta => _jornada.HomeOfficeSexta;
+
     public async Task<IActionResult> OnGetAsync(int? id)
     {
         if (id is null)
         {
-            Input = new InputModel
-            {
-                Data = DateOnly.FromDateTime(DateTime.Today),
-                Entrada = _jornada.EntradaPadrao,
-                SaidaAlmoco = _jornada.InicioAlmocoPadrao,
-                RetornoAlmoco = _jornada.FimAlmocoPadrao,
-                Saida = _jornada.SaidaPadrao
-            };
+            var hoje = DateOnly.FromDateTime(DateTime.Today);
+            Input = CriarInputPadrao(hoje);
             return Page();
         }
 
@@ -57,6 +55,9 @@ public class RegistrarModel(
 
     public async Task<IActionResult> OnPostAsync()
     {
+        if (calculator.EhHomeOfficeSexta(Input.Data))
+            Input.HomeOffice = true;
+
         if (!ModelState.IsValid)
             return Page();
 
@@ -68,6 +69,9 @@ public class RegistrarModel(
         }
 
         var registro = Input.ToEntity();
+        if (registro.HomeOffice && string.IsNullOrWhiteSpace(registro.Observacao))
+            registro.Observacao = _jornada.HomeOfficeSexta.ObservacaoPadrao;
+
         var validacao = calculator.Validar(registro);
         if (validacao is not null)
         {
@@ -101,6 +105,7 @@ public class RegistrarModel(
             existente.SaidaAlmoco = registro.SaidaAlmoco;
             existente.RetornoAlmoco = registro.RetornoAlmoco;
             existente.Saida = registro.Saida;
+            existente.HomeOffice = registro.HomeOffice;
             existente.Observacao = registro.Observacao;
             salvo = existente;
         }
@@ -132,6 +137,33 @@ public class RegistrarModel(
         return RedirectToPage("/Index");
     }
 
+    private InputModel CriarInputPadrao(DateOnly data)
+    {
+        if (calculator.EhHomeOfficeSexta(data))
+        {
+            var ho = _jornada.HomeOfficeSexta;
+            return new InputModel
+            {
+                Data = data,
+                Entrada = _jornada.EntradaPadrao,
+                SaidaAlmoco = _jornada.InicioAlmocoPadrao,
+                RetornoAlmoco = ho.Inicio,
+                Saida = ho.Fim,
+                HomeOffice = true,
+                Observacao = ho.ObservacaoPadrao
+            };
+        }
+
+        return new InputModel
+        {
+            Data = data,
+            Entrada = _jornada.EntradaPadrao,
+            SaidaAlmoco = _jornada.InicioAlmocoPadrao,
+            RetornoAlmoco = _jornada.FimAlmocoPadrao,
+            Saida = _jornada.SaidaPadrao
+        };
+    }
+
     public class InputModel
     {
         public int? Id { get; set; }
@@ -161,6 +193,9 @@ public class RegistrarModel(
         [DataType(DataType.Time)]
         public TimeOnly Saida { get; set; }
 
+        [Display(Name = "Tarde home office")]
+        public bool HomeOffice { get; set; }
+
         [Display(Name = "Observação / justificativa")]
         [StringLength(500)]
         public string? Observacao { get; set; }
@@ -177,6 +212,7 @@ public class RegistrarModel(
             SaidaAlmoco = SaidaAlmoco,
             RetornoAlmoco = RetornoAlmoco,
             Saida = Saida,
+            HomeOffice = HomeOffice,
             Observacao = Observacao,
             AnexoNomeOriginal = AnexoNomeOriginal,
             AnexoArquivo = AnexoArquivo
@@ -190,6 +226,7 @@ public class RegistrarModel(
             SaidaAlmoco = r.SaidaAlmoco,
             RetornoAlmoco = r.RetornoAlmoco,
             Saida = r.Saida,
+            HomeOffice = r.HomeOffice,
             Observacao = r.Observacao,
             AnexoNomeOriginal = r.AnexoNomeOriginal,
             AnexoArquivo = r.AnexoArquivo

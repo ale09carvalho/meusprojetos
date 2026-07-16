@@ -5,12 +5,23 @@ namespace ControleBancoHora.Services;
 
 public class BancoHorasCalculator
 {
-    private readonly int _minutosJornada;
+    private readonly JornadaOptions _jornada;
 
     public BancoHorasCalculator(IOptions<JornadaOptions> options)
     {
-        _minutosJornada = options.Value.MinutosJornada;
+        _jornada = options.Value;
     }
+
+    /// <summary>Sexta com manhã presencial e tarde home office.</summary>
+    public bool EhHomeOfficeSexta(DateOnly data)
+        => _jornada.HomeOfficeSexta.ContemData(data);
+
+    public bool UsaRegimeHomeOffice(RegistroDia registro)
+        => registro.HomeOffice || EhHomeOfficeSexta(registro.Data);
+
+    /// <summary>Meta diária permanece 8h (manhã + tarde), inclusive nas sextas.</summary>
+    public int MinutosEsperados(RegistroDia registro)
+        => _jornada.MinutosJornada;
 
     public int CalcularMinutosTrabalhados(RegistroDia registro)
     {
@@ -22,11 +33,13 @@ public class BancoHorasCalculator
     public ResumoDia CalcularDia(RegistroDia registro)
     {
         var trabalhados = CalcularMinutosTrabalhados(registro);
+        var esperados = MinutosEsperados(registro);
         return new ResumoDia
         {
             Registro = registro,
             MinutosTrabalhados = trabalhados,
-            SaldoMinutos = trabalhados - _minutosJornada
+            MinutosEsperados = esperados,
+            SaldoMinutos = trabalhados - esperados
         };
     }
 

@@ -10,6 +10,7 @@ public static class DbSchema
 
         await EnsureColumnAsync(db, "Registros", "AnexoNomeOriginal", "TEXT NULL");
         await EnsureColumnAsync(db, "Registros", "AnexoArquivo", "TEXT NULL");
+        await EnsureColumnAsync(db, "Registros", "HomeOffice", "INTEGER NOT NULL DEFAULT 0");
     }
 
     private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string sqlType)

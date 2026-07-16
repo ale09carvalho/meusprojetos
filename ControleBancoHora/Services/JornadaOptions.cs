@@ -2,6 +2,7 @@ namespace ControleBancoHora.Services;
 
 /// <summary>
 /// Jornada padrão: 08:00–18:00 com 1h de almoço (12:00–13:00) = 8h/dia.
+/// Sextas: home office 13:00–17:00 (ver <see cref="HomeOfficeSexta"/>).
 /// </summary>
 public class JornadaOptions
 {
@@ -16,4 +17,6 @@ public class JornadaOptions
     public TimeOnly FimAlmocoPadrao { get; init; } = new(13, 0);
 
     public int MinutosJornada { get; init; } = MinutosJornadaPadrao;
+
+    public HomeOfficeSextaOptions HomeOfficeSexta { get; init; } = new();
 }

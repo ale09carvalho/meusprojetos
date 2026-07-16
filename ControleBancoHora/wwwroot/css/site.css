@@ -121,6 +121,38 @@ body {
   border-radius: 8px;
 }
 
+.alerta-home-office {
+  margin: 1rem 0 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid #b7e0cf;
+  background: var(--accent-soft);
+  color: var(--accent);
+  max-width: 640px;
+}
+
+.alerta-home-office strong {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
+.badge-home-office {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .acoes {
   display: flex;
   gap: 0.75rem;

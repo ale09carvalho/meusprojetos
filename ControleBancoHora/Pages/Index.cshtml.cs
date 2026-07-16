@@ -18,12 +18,15 @@ public class IndexModel(
 
     public int MinutosJornada { get; private set; }
 
+    public HomeOfficeSextaOptions HomeOfficeSexta { get; private set; } = new();
+
     [TempData]
     public string? Mensagem { get; set; }
 
     public async Task OnGetAsync()
     {
         MinutosJornada = jornadaOptions.Value.MinutosJornada;
+        HomeOfficeSexta = jornadaOptions.Value.HomeOfficeSexta;
         var registros = await db.Registros.AsNoTracking().ToListAsync();
         Banco = calculator.CalcularBanco(registros);
     }

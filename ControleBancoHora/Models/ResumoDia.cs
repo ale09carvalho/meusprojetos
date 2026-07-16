@@ -6,6 +6,8 @@ public class ResumoDia
 
     public int MinutosTrabalhados { get; init; }
 
+    public int MinutosEsperados { get; init; }
+
     public int SaldoMinutos { get; init; }
 
     public string Status => SaldoMinutos switch

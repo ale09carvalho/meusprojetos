@@ -1,6 +1,7 @@
 using ControleBancoHora.Data;
 using ControleBancoHora.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,6 +24,8 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await DbSchema.EnsureUpdatedAsync(db);
+    var jornada = scope.ServiceProvider.GetRequiredService<IOptions<JornadaOptions>>();
+    await HomeOfficeSeeder.EnsureDatasAsync(db, jornada);
 }
 
 if (!app.Environment.IsDevelopment())
