@@ -163,19 +163,86 @@ Altere esses valores se a sua jornada for diferente.
 
 ## Observações importantes
 
-- O banco SQLite **não** deve ser versionado (já está no `.gitignore`)  
+- O arquivo `banco-horas.db` **é versionado**; `*.db-shm` / `*.db-wal` ficam no `.gitignore`  
 - Em ambientes Linux/macOS, as pastas `Data/` (código) e `data/` (banco) são distintas; no Windows o sistema de arquivos costuma tratá-las como a mesma pasta  
 - Este app é adequado para uso pessoal/local; para publicar na internet, recomende-se autenticação (login) e HTTPS  
 - Não há login, API REST nem integração com relógio de ponto nesta versão  
 
 ---
 
-## Publicar no GitHub
+## Passo a passo de versionamento (Git / GitHub)
 
-Se for a primeira vez neste repositório:
+Repositório remoto: https://github.com/ale09carvalho/meusprojetos
+
+### 1. Pré-requisitos
+
+1. Conta no [GitHub](https://github.com)
+2. [Git](https://git-scm.com/downloads) instalado
+3. Confira no terminal:
 
 ```bash
-cd appControleBancohora   # pasta deste projeto
+git --version
+```
+
+---
+
+### 2. Clonar o projeto em outro PC
+
+```bash
+git clone https://github.com/ale09carvalho/meusprojetos.git
+cd meusprojetos
+```
+
+Depois rode o app:
+
+```bash
+cd ControleBancoHora
+dotnet restore
+dotnet run --launch-profile http
+```
+
+---
+
+### 3. Salvar alterações no GitHub (fluxo do dia a dia)
+
+Sempre na pasta do projeto (`meusprojetos` ou `appControleBancohora`):
+
+```bash
+# 1) Ver o que mudou
+git status
+
+# 2) Adicionar os arquivos alterados
+git add .
+
+# 3) Criar o commit (registre o que foi feito)
+git commit -m "Descreva aqui a alteração"
+
+# 4) Enviar para o GitHub
+git push
+```
+
+Exemplo de mensagem de commit:
+
+```bash
+git commit -m "Ajusta tela de lançamento de ponto"
+```
+
+---
+
+### 4. Atualizar o código local com o que está no GitHub
+
+Use quando outro PC (ou outra pessoa) já enviou mudanças:
+
+```bash
+git pull
+```
+
+---
+
+### 5. Primeira publicação (só se o Git ainda não existir na pasta)
+
+```bash
+cd appControleBancohora
 git init
 git add .
 git commit -m "Initial commit: Controle de Banco de Horas"
@@ -184,13 +251,34 @@ git remote add origin https://github.com/ale09carvalho/meusprojetos.git
 git push -u origin main
 ```
 
-Se o remote já existir:
+> Se o remote `origin` já existir, pule o `git remote add` e use só `git push -u origin main`.
 
-```bash
-git add .
-git commit -m "Atualiza Controle de Banco de Horas"
-git push
-```
+---
+
+### 6. Banco de dados e versionamento
+
+O arquivo `ControleBancoHora/data/banco-horas.db` **é versionado** no GitHub (dados lançados do ponto).
+
+Arquivos auxiliares `*.db-shm` / `*.db-wal` continuam no `.gitignore`.
+
+| Situação | O que fazer |
+|----------|-------------|
+| Clonar o projeto | O banco já vem com o repositório |
+| Começar do zero | Apague `banco-horas.db` e rode o app — um banco vazio é criado |
+| Atualizar dados no GitHub | Após lançar pontos: `git add ControleBancoHora/data/banco-horas.db` → commit → push |
+
+---
+
+### 7. Comandos úteis
+
+| Comando | Função |
+|---------|--------|
+| `git status` | Mostra arquivos novos/alterados |
+| `git add .` | Prepara tudo para o commit |
+| `git commit -m "msg"` | Salva um ponto na história |
+| `git push` | Envia commits ao GitHub |
+| `git pull` | Baixa commits do GitHub |
+| `git log --oneline` | Lista os commits recentes |
 
 ---
 

@@ -25,13 +25,15 @@ artifacts/
 *.nupkg
 *.snupkg
 
-# SQLite (dados locais — não versionar)
-**/data/*.db
+# SQLite (WAL/SHM locais — não versionar)
 **/data/*.db-shm
 **/data/*.db-wal
-*.db
 *.db-shm
 *.db-wal
+
+# Versiona o banco principal; ignore outros .db
+*.db
+!ControleBancoHora/Data/banco-horas.db
 
 # Sistema operacional
 .DS_Store
