@@ -23,13 +23,14 @@
             </text>
         }
     </p>
+    <p class="subtitulo mt-2 mb-0">
+        Os dias úteis já aparecem abaixo. Use <strong>Lançar</strong> na linha do dia para informar os horários.
+    </p>
 
     <div class="painel-saldo @saldoClass">
         <span class="painel-label">@Model.Banco.Status</span>
         <strong class="painel-valor">@TempoHelper.FormatarMinutos(Model.Banco.SaldoTotalMinutos)</strong>
     </div>
-
-    <a class="btn btn-primary btn-lg" asp-page="/Registrar">Lançar registro do dia</a>
 </section>
 
 @if (!string.IsNullOrEmpty(Model.Mensagem))
@@ -42,7 +43,7 @@
 
     @if (Model.Banco.Dias.Count == 0)
     {
-        <p class="texto-vazio">Nenhum ponto lançado ainda. Use o botão acima para registrar entrada, almoço e saída.</p>
+        <p class="texto-vazio">Nenhum dia útil disponível ainda.</p>
     }
     else
     {
@@ -68,16 +69,29 @@
                 @foreach (var dia in Model.Banco.Dias)
                 {
                     var r = dia.Registro;
-                    var linhaClass = dia.SaldoMinutos switch
-                    {
-                        > 0 => "text-success",
-                        < 0 => "text-danger",
-                        _ => "text-secondary"
-                    };
-                    <tr>
+                    var linhaClass = dia.AJustificar || dia.ALancar
+                        ? "text-warning-emphasis"
+                        : dia.SaldoAbonado
+                        ? "text-secondary"
+                        : dia.SaldoMinutos switch
+                        {
+                            > 0 => "text-success",
+                            < 0 => "text-danger",
+                            _ => "text-secondary"
+                        };
+                    var trClass = $"mes-{r.Data.Month} " + (dia.AJustificar ? "linha-a-justificar" : dia.ALancar ? "linha-a-lancar" : "");
+                    <tr class="@trClass">
                         <td>@r.Data.ToString("dd/MM/yyyy")</td>
                         <td>
-                            @if (r.HomeOffice)
+                            @if (dia.EhFeriado)
+                            {
+                                <span class="badge-dispensa">Feriado</span>
+                            }
+                            else if (r.DispensaMedica)
+                            {
+                                <span class="badge-dispensa">@(dia.AJustificar ? "A justificar" : "Justificado")</span>
+                            }
+                            else if (r.HomeOffice || (dia.ALancar && Model.HomeOfficeSexta.ContemData(r.Data)))
                             {
                                 <span class="badge-home-office">
                                     <span>Manhã/Presencial</span>
@@ -89,18 +103,86 @@
                                 <span class="text-muted">Presencial</span>
                             }
                         </td>
-                        <td>@r.Entrada.ToString("HH:mm")</td>
-                        <td>@r.SaidaAlmoco.ToString("HH:mm")</td>
-                        <td>@r.RetornoAlmoco.ToString("HH:mm")</td>
-                        <td>@r.Saida.ToString("HH:mm")</td>
-                        <td>@TempoHelper.FormatarDuracao(dia.MinutosTrabalhados)</td>
-                        <td class="@linhaClass fw-semibold">@TempoHelper.FormatarMinutos(dia.SaldoMinutos)</td>
-                        <td class="@linhaClass">@dia.Status</td>
-                        <td class="obs-celula">@(string.IsNullOrWhiteSpace(r.Observacao) ? "—" : r.Observacao)</td>
-                        <td>
-                            @if (!string.IsNullOrWhiteSpace(r.AnexoArquivo))
+                        @if (dia.EhFeriado)
+                        {
+                            <td colspan="4" class="text-muted text-center">@dia.Feriado — sem expediente</td>
+                        }
+                        else if (r.DispensaMedica)
+                        {
+                            <td colspan="4" class="text-muted text-center">Sem ponto — ausência justificada</td>
+                        }
+                        else if (dia.ALancar)
+                        {
+                            <td colspan="4" class="text-muted text-center">Horários pendentes de lançamento</td>
+                        }
+                        else if (r.HomeOffice || Model.HomeOfficeSexta.ContemData(r.Data))
+                        {
+                            <td>@r.Entrada.ToString("HH:mm")</td>
+                            <td>@r.SaidaAlmoco.ToString("HH:mm")</td>
+                            <td colspan="2" class="text-muted text-center">Home office @Model.HomeOfficeSexta.Inicio.ToString("HH:mm")–@Model.HomeOfficeSexta.Fim.ToString("HH:mm")</td>
+                        }
+                        else
+                        {
+                            <td>@r.Entrada.ToString("HH:mm")</td>
+                            <td>@r.SaidaAlmoco.ToString("HH:mm")</td>
+                            <td>@r.RetornoAlmoco.ToString("HH:mm")</td>
+                            <td>@r.Saida.ToString("HH:mm")</td>
+                        }
+                        <td>@(dia.SemPonto ? "—" : TempoHelper.FormatarDuracao(dia.MinutosTrabalhados))</td>
+                        @if (dia.SaldoAbonado)
+                        {
+                            <td class="text-muted text-nowrap" title="Saldo devedor compensado pela justificativa — não entra no banco">
+                                <s>@TempoHelper.FormatarMinutos(dia.SaldoMinutos)</s>
+                                <div class="small">abonado</div>
+                            </td>
+                        }
+                        else
+                        {
+                            <td class="@linhaClass fw-semibold">@(dia.SemPonto ? "—" : TempoHelper.FormatarMinutos(dia.SaldoMinutos))</td>
+                        }
+                        <td class="@linhaClass">
+                            @if (dia.AJustificar)
                             {
-                                <a class="btn btn-sm btn-outline-success" asp-page="/Index" asp-page-handler="Anexo" asp-route-id="@r.Id" title="@r.AnexoNomeOriginal">Ver anexo</a>
+                                <span class="badge-a-justificar">@dia.Status</span>
+                            }
+                            else if (dia.ALancar)
+                            {
+                                <span class="badge-a-lancar">@dia.Status</span>
+                            }
+                            else
+                            {
+                                @dia.Status
+                            }
+                        </td>
+                        <td class="obs-celula @(dia.AJustificar ? "campo-pendente" : "")">
+                            @(string.IsNullOrWhiteSpace(r.Observacao) ? "—" : r.Observacao)
+                            @if (dia.AJustificar)
+                            {
+                                <div class="hint-pendente">Justificativa / atestado pendentes</div>
+                            }
+                        </td>
+                        <td class="@(dia.AJustificar ? "campo-pendente" : "")">
+                            @if (!string.IsNullOrWhiteSpace(r.AnexoArquivo) && Model.InicioPorAnexo[r.AnexoArquivo] < r.Data)
+                            {
+                                <span class="text-muted small text-nowrap">Coberto pelo atestado de @Model.InicioPorAnexo[r.AnexoArquivo].ToString("dd/MM")</span>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(r.AnexoArquivo))
+                            {
+                                var diasAnexo = Model.DiasPorAnexo[r.AnexoArquivo];
+                                var confirmacao = diasAnexo > 1
+                                    ? $"Excluir o anexo? Ele justifica {diasAnexo} dias do período."
+                                    : $"Excluir o anexo de {r.Data:dd/MM/yyyy}?";
+                                <div class="d-flex gap-1 text-nowrap">
+                                    <a class="btn btn-sm btn-outline-success" asp-page="/Index" asp-page-handler="Anexo" asp-route-id="@r.Id" title="@r.AnexoNomeOriginal">Ver anexo@(diasAnexo > 1 ? $" ({diasAnexo} dias)" : "")</a>
+                                    <form method="post" asp-page-handler="ExcluirAnexo" class="d-inline" onsubmit="return confirm('@confirmacao');">
+                                        <input type="hidden" name="id" value="@r.Id" />
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Excluir anexo">Excluir anexo</button>
+                                    </form>
+                                </div>
+                            }
+                            else if (r.DispensaMedica && !dia.EhFeriado)
+                            {
+                                <a class="btn btn-sm btn-warning" asp-page="/Registrar" asp-route-id="@r.Id">Anexar</a>
                             }
                             else
                             {
@@ -108,11 +190,9 @@
                             }
                         </td>
                         <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-secondary" asp-page="/Registrar" asp-route-id="@r.Id">Editar</a>
-                            <form method="post" asp-page-handler="Excluir" class="d-inline" onsubmit="return confirm('Excluir este dia?');">
-                                <input type="hidden" name="id" value="@r.Id" />
-                                <button type="submit" class="btn btn-sm btn-outline-danger">Excluir</button>
-                            </form>
+                            <a class="btn btn-sm @(dia.ALancar ? "btn-primary" : "btn-outline-secondary")" asp-page="/Registrar" asp-route-id="@r.Id">
+                                @(dia.AJustificar ? "Justificar" : dia.ALancar ? "Lançar" : "Editar")
+                            </a>
                         </td>
                     </tr>
                 }

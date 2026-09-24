@@ -19,4 +19,13 @@ public class JornadaOptions
     public int MinutosJornada { get; init; } = MinutosJornadaPadrao;
 
     public HomeOfficeSextaOptions HomeOfficeSexta { get; init; } = new();
+
+    public DispensaMedicaOptions DispensaMedica { get; init; } = new();
+
+    public DiasUteisOptions DiasUteis { get; init; } = new();
+
+    public List<FeriadoOptions> Feriados { get; init; } = [];
+
+    public FeriadoOptions? ObterFeriado(DateOnly data)
+        => Feriados.FirstOrDefault(f => f.Data == data);
 }

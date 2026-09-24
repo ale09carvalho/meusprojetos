@@ -2,13 +2,14 @@
 @model ControleBancoHora.Pages.RegistrarModel
 @using ControleBancoHora.Services
 @{
-    ViewData["Title"] = Model.Editando ? "Editar registro" : "Lançar registro";
+    ViewData["Title"] = Model.LancamentoPendente ? "Lançar registro" : Model.Editando ? "Editar registro" : "Lançar registro";
     var ho = Model.HomeOfficeSexta;
+    var dispensa = Model.Input.DispensaMedica;
 }
 
 <section class="form-registro">
     <p class="eyebrow">Ponto eletrônico</p>
-    <h1>@(Model.Editando ? "Editar dia" : "Lançar horários do dia")</h1>
+    <h1>@(Model.LancamentoPendente ? "Lançar horários do dia" : Model.Editando ? "Editar dia" : "Lançar horários do dia")</h1>
     <p class="subtitulo">Informe os horários do comprovante e, se precisar, a justificativa com atestado ou declaração.</p>
 
     @if (!string.IsNullOrEmpty(Model.Erro))
@@ -16,12 +17,19 @@
         <div class="alert alert-danger">@Model.Erro</div>
     }
 
-    <div class="alerta-home-office @(Model.DiaHomeOffice ? "" : "d-none")" id="alerta-home-office">
+    <div class="alerta-home-office @(Model.DiaHomeOffice && !dispensa ? "" : "d-none")" id="alerta-home-office">
         <strong>Sexta — manhã presencial · tarde home office</strong>
         <p class="mb-0">
             Manhã no local · tarde VPN @ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm")
             · meta 8h (igual aos demais dias)
             · ADT DOC Nº 30 / BI DEC Nº 71.
+        </p>
+    </div>
+
+    <div class="alerta-dispensa @(dispensa ? "" : "d-none")" id="alerta-dispensa">
+        <strong>Dispensa médica — a justificar</strong>
+        <p class="mb-0">
+            Sem lançamento de ponto. Preencha a justificativa e anexe o atestado ou declaração.
         </p>
     </div>
 
@@ -37,66 +45,99 @@
             <span asp-validation-for="Input.Data" class="text-danger"></span>
         </div>
 
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label asp-for="Input.Entrada" class="form-label"></label>
-                <input asp-for="Input.Entrada" class="form-control" id="campo-entrada" />
-                <span asp-validation-for="Input.Entrada" class="text-danger"></span>
-                <div class="form-text d-none" id="hint-manha">Manhã presencial</div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" asp-for="Input.DispensaMedica" id="campo-dispensa" />
+            <label class="form-check-label" asp-for="Input.DispensaMedica"></label>
+        </div>
+
+        <div id="bloco-horarios" class="@(dispensa ? "d-none" : "")">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label asp-for="Input.Entrada" class="form-label"></label>
+                    <input asp-for="Input.Entrada" class="form-control" id="campo-entrada" />
+                    <span asp-validation-for="Input.Entrada" class="text-danger"></span>
+                    <div class="form-text d-none" id="hint-manha">Manhã presencial</div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Input.SaidaAlmoco" class="form-label"></label>
+                    <input asp-for="Input.SaidaAlmoco" class="form-control" id="campo-saida-almoco" />
+                    <span asp-validation-for="Input.SaidaAlmoco" class="text-danger"></span>
+                    <div class="form-text d-none" id="hint-saida-almoco">Saída da manhã presencial</div>
+                </div>
+                <div class="col-md-6 campo-tarde @(Model.DiaHomeOffice ? "d-none" : "")">
+                    <label asp-for="Input.RetornoAlmoco" class="form-label"></label>
+                    <input asp-for="Input.RetornoAlmoco" class="form-control" id="campo-retorno-almoco" />
+                    <span asp-validation-for="Input.RetornoAlmoco" class="text-danger"></span>
+                </div>
+                <div class="col-md-6 campo-tarde @(Model.DiaHomeOffice ? "d-none" : "")">
+                    <label asp-for="Input.Saida" class="form-label"></label>
+                    <input asp-for="Input.Saida" class="form-control" id="campo-saida" />
+                    <span asp-validation-for="Input.Saida" class="text-danger"></span>
+                </div>
             </div>
-            <div class="col-md-6">
-                <label asp-for="Input.SaidaAlmoco" class="form-label"></label>
-                <input asp-for="Input.SaidaAlmoco" class="form-control" id="campo-saida-almoco" />
-                <span asp-validation-for="Input.SaidaAlmoco" class="text-danger"></span>
+            <div class="form-check mt-3">
+                <input class="form-check-input" asp-for="Input.SaidaAntecipadaJustificada" id="campo-saida-antecipada" />
+                <label class="form-check-label" asp-for="Input.SaidaAntecipadaJustificada"></label>
+                <div class="form-text">O dia mostra quanto ficou devendo, mas a justificativa compensa — não desconta do banco de horas.</div>
             </div>
-            <div class="col-md-6">
-                <label asp-for="Input.RetornoAlmoco" class="form-label"></label>
-                <input asp-for="Input.RetornoAlmoco" class="form-control" id="campo-retorno-almoco" />
-                <span asp-validation-for="Input.RetornoAlmoco" class="text-danger"></span>
-                <div class="form-text d-none" id="hint-tarde">Início do home office (VPN)</div>
-            </div>
-            <div class="col-md-6">
-                <label asp-for="Input.Saida" class="form-label"></label>
-                <input asp-for="Input.Saida" class="form-control" id="campo-saida" />
-                <span asp-validation-for="Input.Saida" class="text-danger"></span>
-                <div class="form-text d-none" id="hint-saida">Fim do home office</div>
+            <div class="form-text mt-2 @(Model.DiaHomeOffice ? "" : "d-none")" id="hint-tarde-ho">
+                Tarde em home office (@ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm")) — contabilizada automaticamente; informe só a entrada e a saída da manhã.
             </div>
         </div>
 
-        <div class="mt-3 mb-3">
+        <div class="mt-3 mb-3 @(dispensa ? "campo-pendente p-2" : "")" id="bloco-obs">
             <label asp-for="Input.Observacao" class="form-label"></label>
             <textarea asp-for="Input.Observacao" class="form-control" rows="3" id="campo-obs"
                       placeholder="Ex.: Saída antecipada — consulta médica; dispensa autorizada pelo chefe; atestado/declaração anexados."></textarea>
             <span asp-validation-for="Input.Observacao" class="text-danger"></span>
+            <div class="form-text @(dispensa ? "" : "d-none")" id="hint-obs-dispensa">Campo a justificar — descreva a dispensa médica.</div>
         </div>
 
-        <div class="mb-3 bloco-anexo">
+        <div class="mb-3 bloco-anexo @(dispensa ? "campo-pendente p-2" : "")" id="bloco-anexo">
             <label asp-for="ArquivoAnexo" class="form-label">Anexo (atestado / declaração)</label>
             <input asp-for="ArquivoAnexo" type="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" />
             <div class="form-text">PDF, JPG ou PNG · máx. 5 MB</div>
+            <div class="form-text @(dispensa ? "" : "d-none")" id="hint-anexo-dispensa">Campo a justificar — anexe o atestado ou declaração.</div>
 
             @if (!string.IsNullOrWhiteSpace(Model.AnexoAtual))
             {
                 <div class="anexo-atual mt-2">
                     <span>Anexo atual: <strong>@Model.AnexoAtual</strong></span>
+                    @if (Model.OutrosDiasComMesmoAnexo > 0)
+                    {
+                        <div class="form-text">Este anexo também justifica mais @Model.OutrosDiasComMesmoAnexo dia(s) do período.</div>
+                    }
                     <div class="form-check mt-1">
                         <input class="form-check-input" type="checkbox" asp-for="RemoverAnexo" id="RemoverAnexo" />
-                        <label class="form-check-label" for="RemoverAnexo">Remover anexo ao salvar</label>
+                        <label class="form-check-label" for="RemoverAnexo">Remover anexo deste dia ao salvar</label>
                     </div>
                 </div>
             }
+
+            <div class="mt-3 @(dispensa ? "" : "d-none")" id="bloco-periodo">
+                <label for="AplicarAte" class="form-label">Atestado válido até (opcional)</label>
+                <input type="date" class="form-control" id="AplicarAte" name="AplicarAte"
+                       value="@(Model.AplicarAte?.ToString("yyyy-MM-dd"))" />
+                <div class="form-text">
+                    Informe o último dia do atestado para usar o mesmo anexo e justificativa em todos os dias úteis do período.
+                    Dias com ponto lançado e feriados não são alterados.
+                </div>
+            </div>
         </div>
 
-        <div class="dica" id="dica-calculo">
-            Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h
+        <div class="dica @(dispensa ? "d-none" : "")" id="dica-calculo">
             @if (Model.DiaHomeOffice)
             {
-                <text> · sexta: saída padrão @ho.Fim.ToString("HH:mm") (tarde HO)</text>
+                <text>Cálculo: (saída manhã − entrada) + @ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm") home office − 8h</text>
+            }
+            else
+            {
+                <text>Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h</text>
             }
         </div>
 
         <div class="acoes mt-3">
-            <button type="submit" class="btn btn-primary">Salvar e calcular</button>
+            <button type="submit" class="btn btn-primary">@(dispensa ? "Salvar justificativa" : "Salvar e calcular")</button>
             <a class="btn btn-outline-secondary" asp-page="/Index">Cancelar</a>
         </div>
     </form>
@@ -109,26 +150,52 @@
             const inicioHo = '@ho.Inicio.ToString("HH:mm")';
             const fimHo = '@ho.Fim.ToString("HH:mm")';
             const obsHo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ho.ObservacaoPadrao));
+            const obsDispensa = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.ObservacaoDispensaPadrao));
             const ativo = @(ho.Ativo ? "true" : "false");
             const todasSextas = @(ho.TodasAsSextas ? "true" : "false");
             const datasHo = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ho.Datas.Select(d => d.ToString("yyyy-MM-dd")).ToList()));
+            const preencherPadrao = @(Model.LancamentoPendente || !Model.Editando ? "true" : "false");
 
             const data = document.getElementById('campo-data');
+            const dispensa = document.getElementById('campo-dispensa');
             const homeHidden = document.querySelector('[name="Input.HomeOffice"]');
             const alerta = document.getElementById('alerta-home-office');
+            const alertaDispensa = document.getElementById('alerta-dispensa');
+            const blocoHorarios = document.getElementById('bloco-horarios');
+            const blocoObs = document.getElementById('bloco-obs');
+            const blocoAnexo = document.getElementById('bloco-anexo');
             const dica = document.getElementById('dica-calculo');
             const entrada = document.getElementById('campo-entrada');
             const saida = document.getElementById('campo-saida');
             const saidaAlmoco = document.getElementById('campo-saida-almoco');
             const retornoAlmoco = document.getElementById('campo-retorno-almoco');
             const obs = document.getElementById('campo-obs');
-            const hints = ['hint-manha', 'hint-tarde', 'hint-saida'].map(id => document.getElementById(id));
+            const hintObs = document.getElementById('hint-obs-dispensa');
+            const hintAnexo = document.getElementById('hint-anexo-dispensa');
+            const blocoPeriodo = document.getElementById('bloco-periodo');
+            const btnSubmit = document.querySelector('#form-registro button[type="submit"]');
+            const hints = ['hint-manha', 'hint-saida-almoco'].map(id => document.getElementById(id));
+            const camposTarde = document.querySelectorAll('.campo-tarde');
+            const hintTardeHo = document.getElementById('hint-tarde-ho');
 
             function parseLocalDate(value) {
                 if (!value) return null;
                 const parts = value.split('-').map(Number);
                 if (parts.length !== 3) return null;
                 return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            function toMinutes(value) {
+                if (!value) return null;
+                const parts = value.split(':').map(Number);
+                if (parts.length < 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) return null;
+                return parts[0] * 60 + parts[1];
+            }
+
+            function fromMinutes(total) {
+                const h = Math.floor(total / 60);
+                const m = total % 60;
+                return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
             }
 
             function ehHomeOffice(value) {
@@ -139,15 +206,29 @@
                 return !!dt && dt.getDay() === 5;
             }
 
-            function aplicarHomeOffice(isHo) {
+            function sincronizarTardeHo() {
+                if (!ehHomeOffice(data && data.value) || !retornoAlmoco || !saida) return;
+                retornoAlmoco.value = inicioHo;
+                saida.value = fimHo;
+            }
+
+            function aplicarHomeOffice(isHo, forcarHorarios) {
                 if (homeHidden) homeHidden.value = isHo ? 'true' : 'false';
                 if (alerta) alerta.classList.toggle('d-none', !isHo);
                 hints.forEach(el => { if (el) el.classList.toggle('d-none', !isHo); });
+                camposTarde.forEach(el => el.classList.toggle('d-none', isHo));
+                if (hintTardeHo) hintTardeHo.classList.toggle('d-none', !isHo);
                 if (dica) {
                     dica.textContent = isHo
-                        ? `Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h · sexta: saída padrão ${fimHo} (tarde HO)`
+                        ? `Cálculo: (saída manhã − entrada) + ${inicioHo}–${fimHo} home office − 8h`
                         : 'Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h';
                 }
+
+                if (!forcarHorarios) {
+                    if (isHo) sincronizarTardeHo();
+                    return;
+                }
+
                 if (isHo) {
                     entrada.value = '08:00';
                     saidaAlmoco.value = '12:00';
@@ -164,12 +245,48 @@
                 }
             }
 
-            function atualizarPorData() {
-                if (!data) return;
-                aplicarHomeOffice(ehHomeOffice(data.value));
+            function aplicarDispensa(isDispensa) {
+                if (alertaDispensa) alertaDispensa.classList.toggle('d-none', !isDispensa);
+                if (blocoHorarios) blocoHorarios.classList.toggle('d-none', isDispensa);
+                if (dica) dica.classList.toggle('d-none', isDispensa);
+                if (blocoObs) blocoObs.classList.toggle('campo-pendente', isDispensa);
+                if (blocoAnexo) blocoAnexo.classList.toggle('campo-pendente', isDispensa);
+                if (hintObs) hintObs.classList.toggle('d-none', !isDispensa);
+                if (hintAnexo) hintAnexo.classList.toggle('d-none', !isDispensa);
+                if (blocoPeriodo) blocoPeriodo.classList.toggle('d-none', !isDispensa);
+                if (btnSubmit) btnSubmit.textContent = isDispensa ? 'Salvar justificativa' : 'Salvar e calcular';
+
+                if (isDispensa) {
+                    if (alerta) alerta.classList.add('d-none');
+                    if (homeHidden) homeHidden.value = 'false';
+                    if (obs && (!obs.value || obs.value === obsHo))
+                        obs.value = obsDispensa;
+                } else {
+                    if (obs && obs.value === obsDispensa) obs.value = '';
+                    atualizarPorData(false, preencherPadrao);
+                }
             }
 
-            if (data) data.addEventListener('change', atualizarPorData);
+            function atualizarPorData(respeitarDispensa, forcarHorarios) {
+                if (!data) return;
+                if (respeitarDispensa !== false && dispensa && dispensa.checked) {
+                    aplicarDispensa(true);
+                    return;
+                }
+                aplicarHomeOffice(ehHomeOffice(data.value), !!forcarHorarios);
+            }
+
+            if (dispensa) {
+                dispensa.addEventListener('change', function () {
+                    aplicarDispensa(dispensa.checked);
+                });
+            }
+            if (data) data.addEventListener('change', function () { atualizarPorData(true, true); });
+            if (saidaAlmoco) saidaAlmoco.addEventListener('change', sincronizarTardeHo);
+            if (saidaAlmoco) saidaAlmoco.addEventListener('input', sincronizarTardeHo);
+
+            // Ao abrir edição de sexta HO, só sincroniza retorno/saída se estiverem inconsistentes.
+            atualizarPorData(true, false);
         })();
     </script>
 }

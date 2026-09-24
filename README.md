@@ -42,17 +42,43 @@ Banco de horas    = soma dos saldos de todos os dias
 **Exemplo:** entrada `08:00`, almoço `12:00`–`13:00`, saída `19:00`  
 → trabalhadas = 10h → saldo do dia = **+2h**
 
+### Sextas-feiras (manhã presencial · tarde home office)
+
+Nas sextas, só a **manhã presencial** é lançada (entrada e saída). A tarde é expediente de **home office** fixo (padrão `13:00`–`17:00`, 4h), contabilizado automaticamente:
+
+```text
+Horas trabalhadas (sexta) = (saída manhã − entrada) + 4h de home office
+Saldo do dia              = horas trabalhadas − 8h
+```
+
+A observação padrão das sextas é preenchida automaticamente:
+`Sexta: manhã presencial · tarde home office (VPN) 13:00–17:00 — ADT DOC Nº xx / BI DEC Nº xx`
+
+### Dias que não entram no banco de horas
+
+| Situação | Como aparece | Efeito no saldo |
+|----------|--------------|-----------------|
+| **A lançar** | Dia útil criado automaticamente, sem horários | Não conta até ser lançado |
+| **Dispensa médica** | "A justificar" (sem anexo) ou "Justificado" (com atestado) | Não conta |
+| **Feriado** | "Feriado — sem expediente" | Não conta |
+| **Saída antecipada justificada** | Mostra o saldo devedor riscado com "abonado" | O saldo devedor **não** é descontado (horas extras continuam contando) |
+
 ---
 
 ## Funcionalidades
 
 - Visualizar saldo total do banco de horas  
-- Ver histórico de dias lançados  
-- Lançar novo registro de ponto  
-- Editar um dia existente  
-- Excluir um registro  
-- Validação da ordem dos horários  
-- Impede dois registros na mesma data  
+- Histórico com todos os dias úteis desde a data inicial (criados automaticamente para lançar)  
+- Cor de fundo leve diferente para cada mês no histórico  
+- Lançar e editar os horários do dia  
+- Regime de sexta-feira: manhã presencial + tarde home office fixa  
+- Dispensa médica com justificativa e anexo (PDF, JPG ou PNG, até 5 MB)  
+- **Um único atestado para todo o período**: informe "Atestado válido até" e o mesmo anexo justifica todos os dias úteis do período  
+- Saída antecipada justificada: exibe quanto ficou devendo, sem descontar do banco  
+- Feriados sem expediente configuráveis  
+- Ver e excluir anexos (quando o anexo cobre um período, é excluído de todos os dias do período)  
+- Validação da ordem dos horários e bloqueio de dois registros na mesma data  
+- Não é possível excluir dias do histórico (os dias úteis são sempre mantidos)  
 
 ---
 
@@ -103,15 +129,25 @@ Na primeira execução o sistema cria o banco SQLite automaticamente:
 
 `ControleBancoHora/data/banco-horas.db`
 
+### Atalho no Windows
+
+O arquivo `ControleBancoHora/Iniciar-ControleBancoHora.bat` pode ser usado como atalho na área de trabalho. Ele:
+
+1. Encerra alguma instância antiga do app que tenha ficado aberta (evita erro de arquivo em uso na compilação)  
+2. Inicia o app (`dotnet run --launch-profile http`)  
+3. Abre o navegador em http://localhost:5273 somente quando o servidor já estiver respondendo  
+
 ---
 
 ## Como usar
 
-1. Acesse a tela **Saldo** (página inicial)  
-2. Clique em **Lançar registro do dia**  
-3. Informe data e horários do comprovante de ponto  
-4. Salve — o saldo do dia e o banco são recalculados  
-5. No histórico, use **Editar** ou **Excluir** conforme necessário  
+1. Abra a página inicial — os dias úteis até hoje já aparecem no histórico  
+2. Na linha do dia, clique em **Lançar** (ou **Editar**) e informe os horários do comprovante  
+3. Nas sextas, informe apenas a entrada e a saída da manhã  
+4. Em caso de **dispensa médica**, marque a opção, escreva a justificativa e anexe o atestado  
+   - Se o atestado cobre vários dias, preencha **"Atestado válido até"** — o mesmo anexo vale para todo o período  
+5. Se saiu mais cedo com justificativa, marque **"Saída antecipada justificada"**  
+6. Salve — o saldo do dia e o banco são recalculados  
 
 ---
 
@@ -125,21 +161,26 @@ appControleBancohora/   (ou meusprojetos/)
 └── ControleBancoHora/
     ├── Program.cs              # Configuração da aplicação
     ├── appsettings.json        # Jornada padrão e logs
-    ├── Data/                   # EF Core (AppDbContext)
+    ├── Iniciar-ControleBancoHora.bat  # Atalho para iniciar o app no Windows
+    ├── Data/                   # EF Core (AppDbContext), esquema e seeders
     ├── Models/                 # RegistroDia e resumos
-    ├── Services/               # Cálculo do banco de horas
+    ├── Services/               # Cálculo do banco de horas, anexos e opções
     ├── Pages/                  # Telas (Saldo e Lançar ponto)
     ├── wwwroot/                # CSS, JS e libs estáticas
-    └── data/                   # banco-horas.db (gerado ao rodar)
+    └── data/                   # banco-horas.db e anexos/ (gerados ao rodar)
 ```
 
 | Pasta / Classe | Função |
 |----------------|--------|
-| `Pages/Index` | Resumo do banco + histórico |
-| `Pages/Registrar` | Incluir / editar horários |
+| `Pages/Index` | Resumo do banco + histórico + anexos |
+| `Pages/Registrar` | Lançar / editar horários, dispensa e anexos |
 | `Services/BancoHorasCalculator` | Cálculo e validação |
+| `Services/AnexoStorage` | Gravação e leitura dos anexos |
 | `Models/RegistroDia` | Entidade do dia de ponto |
 | `Data/AppDbContext` | Acesso ao SQLite |
+| `Data/DbSchema` | Cria colunas novas no banco existente |
+| `Data/DiasUteisSeeder` | Cria os dias úteis até hoje (exceto feriados) |
+| `Data/DispensaMedicaSeeder` | Pré-lança os períodos de dispensa médica configurados |
 
 ---
 
@@ -153,17 +194,45 @@ Em `ControleBancoHora/appsettings.json`:
   "SaidaPadrao": "18:00:00",
   "InicioAlmocoPadrao": "12:00:00",
   "FimAlmocoPadrao": "13:00:00",
-  "MinutosJornada": 480
+  "MinutosJornada": 480,
+  "DiasUteis": {
+    "Ativo": true,
+    "DataInicio": "2026-07-01"
+  },
+  "HomeOfficeSexta": {
+    "Ativo": true,
+    "Inicio": "13:00:00",
+    "Fim": "17:00:00",
+    "TodasAsSextas": true,
+    "ObservacaoPadrao": "Sexta: manhã presencial · tarde home office (VPN) 13:00–17:00 — ADT DOC Nº xx / BI DEC Nº xx"
+  },
+  "DispensaMedica": {
+    "Ativo": true,
+    "Intervalos": [ { "Inicio": "2026-08-24", "Fim": "2026-09-09" } ],
+    "LiberarParaLancamento": [ "2026-09-10" ]
+  },
+  "Feriados": [
+    { "Data": "2026-09-07", "Descricao": "Dia da Independência" }
+  ]
 }
 ```
 
-Altere esses valores se a sua jornada for diferente.
+| Chave | Função |
+|-------|--------|
+| `DiasUteis.DataInicio` | A partir desta data, todos os dias úteis aparecem no histórico para lançamento |
+| `HomeOfficeSexta` | Horário fixo da tarde de home office das sextas e a observação padrão |
+| `DispensaMedica.Intervalos` | Períodos pré-lançados como dispensa médica |
+| `DispensaMedica.LiberarParaLancamento` | Datas dentro de um período de dispensa que devem ficar livres para lançar ponto |
+| `Feriados` | Dias sem expediente — não entram no banco de horas |
+
+Altere esses valores se a sua jornada for diferente e reinicie o app.
 
 ---
 
 ## Observações importantes
 
 - O arquivo `banco-horas.db` **é versionado**; `*.db-shm` / `*.db-wal` ficam no `.gitignore`  
+- Os **anexos** (atestados e declarações em `data/anexos/`) **não são versionados** — ficam só no computador local. Faça cópia de segurança dessa pasta  
 - Em ambientes Linux/macOS, as pastas `Data/` (código) e `data/` (banco) são distintas; no Windows o sistema de arquivos costuma tratá-las como a mesma pasta  
 - Este app é adequado para uso pessoal/local; para publicar na internet, recomende-se autenticação (login) e HTTPS  
 - Não há login, API REST nem integração com relógio de ponto nesta versão  
@@ -265,7 +334,7 @@ Arquivos auxiliares `*.db-shm` / `*.db-wal` continuam no `.gitignore`.
 |----------|-------------|
 | Clonar o projeto | O banco já vem com o repositório |
 | Começar do zero | Apague `banco-horas.db` e rode o app — um banco vazio é criado |
-| Atualizar dados no GitHub | Após lançar pontos: `git add ControleBancoHora/data/banco-horas.db` → commit → push |
+| Atualizar dados no GitHub | **Feche o app antes** (para gravar tudo no `.db`) e depois: `git add ControleBancoHora/data/banco-horas.db` → commit → push |
 
 ---
 

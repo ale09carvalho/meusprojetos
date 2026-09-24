@@ -20,6 +20,11 @@ public class IndexModel(
 
     public HomeOfficeSextaOptions HomeOfficeSexta { get; private set; } = new();
 
+    /// <summary>Primeiro dia de cada arquivo de anexo compartilhado por um período.</summary>
+    public Dictionary<string, DateOnly> InicioPorAnexo { get; private set; } = [];
+
+    public Dictionary<string, int> DiasPorAnexo { get; private set; } = [];
+
     [TempData]
     public string? Mensagem { get; set; }
 
@@ -27,8 +32,20 @@ public class IndexModel(
     {
         MinutosJornada = jornadaOptions.Value.MinutosJornada;
         HomeOfficeSexta = jornadaOptions.Value.HomeOfficeSexta;
+
+        // Garante que cada dia útil até hoje já apareça para lançar as horas.
+        await DiasUteisSeeder.EnsureAteHojeAsync(db, jornadaOptions);
+        await DispensaMedicaSeeder.EnsureDatasAsync(db, jornadaOptions);
+
         var registros = await db.Registros.AsNoTracking().ToListAsync();
         Banco = calculator.CalcularBanco(registros);
+
+        var porAnexo = registros
+            .Where(r => !string.IsNullOrWhiteSpace(r.AnexoArquivo))
+            .GroupBy(r => r.AnexoArquivo!)
+            .ToList();
+        InicioPorAnexo = porAnexo.ToDictionary(g => g.Key, g => g.Min(r => r.Data));
+        DiasPorAnexo = porAnexo.ToDictionary(g => g.Key, g => g.Count());
     }
 
     public async Task<IActionResult> OnGetAnexoAsync(int id)
@@ -53,17 +70,25 @@ public class IndexModel(
         return PhysicalFile(caminho, contentType, nomeDownload);
     }
 
-    public async Task<IActionResult> OnPostExcluirAsync(int id)
+    public async Task<IActionResult> OnPostExcluirAnexoAsync(int id)
     {
         var registro = await db.Registros.FindAsync(id);
-        if (registro is not null)
-        {
-            anexos.Excluir(registro.AnexoArquivo);
-            db.Registros.Remove(registro);
-            await db.SaveChangesAsync();
-            Mensagem = $"Registro de {registro.Data:dd/MM/yyyy} excluído.";
-        }
+        if (registro is null || string.IsNullOrWhiteSpace(registro.AnexoArquivo))
+            return RedirectToPage();
 
+        var arquivo = registro.AnexoArquivo;
+        var vinculados = await db.Registros.Where(r => r.AnexoArquivo == arquivo).ToListAsync();
+        foreach (var r in vinculados)
+        {
+            r.AnexoArquivo = null;
+            r.AnexoNomeOriginal = null;
+        }
+        await db.SaveChangesAsync();
+        anexos.Excluir(arquivo);
+
+        Mensagem = vinculados.Count > 1
+            ? $"Anexo excluído de {vinculados.Count} dias do período ({vinculados.Min(r => r.Data):dd/MM/yyyy} a {vinculados.Max(r => r.Data):dd/MM/yyyy})."
+            : $"Anexo de {registro.Data:dd/MM/yyyy} excluído.";
         return RedirectToPage();
     }
 }

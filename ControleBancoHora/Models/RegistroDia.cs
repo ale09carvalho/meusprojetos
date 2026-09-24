@@ -23,6 +23,16 @@ public class RegistroDia
     public bool HomeOffice { get; set; }
 
     /// <summary>
+    /// Ausência por dispensa médica (sem ponto; exige justificativa/atestado).
+    /// </summary>
+    public bool DispensaMedica { get; set; }
+
+    /// <summary>
+    /// Saída antecipada com justificativa: o saldo devedor do dia é exibido, mas não entra no banco.
+    /// </summary>
+    public bool SaidaAntecipadaJustificada { get; set; }
+
+    /// <summary>
     /// Justificativa (consulta, dispensa, atestado, declaração etc.).
     /// </summary>
     public string? Observacao { get; set; }
@@ -36,4 +46,12 @@ public class RegistroDia
     /// Nome do arquivo salvo em data/anexos.
     /// </summary>
     public string? AnexoArquivo { get; set; }
+
+    /// <summary>Dia útil criado automaticamente, ainda sem horários lançados.</summary>
+    public bool PendenteLancamento =>
+        !DispensaMedica &&
+        Entrada == default &&
+        SaidaAlmoco == default &&
+        RetornoAlmoco == default &&
+        Saida == default;
 }

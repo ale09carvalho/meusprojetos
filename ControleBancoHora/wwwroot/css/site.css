@@ -153,6 +153,91 @@ body {
   white-space: nowrap;
 }
 
+.badge-dispensa {
+  display: inline-block;
+  padding: 0.35rem 0.55rem;
+  border-radius: 10px;
+  background: #fff3cd;
+  color: #856404;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-a-justificar {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  background: #fff3cd;
+  color: #856404;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.badge-a-lancar {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 8px;
+  background: #e7f1ff;
+  color: #0b4f8a;
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+/* Fundo leve por mês no histórico */
+.historico tbody tr.mes-1  > * { --bs-table-bg: #f3f7ff; }
+.historico tbody tr.mes-2  > * { --bs-table-bg: #fdf2f8; }
+.historico tbody tr.mes-3  > * { --bs-table-bg: #f0fdf4; }
+.historico tbody tr.mes-4  > * { --bs-table-bg: #fefce8; }
+.historico tbody tr.mes-5  > * { --bs-table-bg: #f5f3ff; }
+.historico tbody tr.mes-6  > * { --bs-table-bg: #ecfeff; }
+.historico tbody tr.mes-7  > * { --bs-table-bg: #eff6ff; }
+.historico tbody tr.mes-8  > * { --bs-table-bg: #f0fdf4; }
+.historico tbody tr.mes-9  > * { --bs-table-bg: #faf5ff; }
+.historico tbody tr.mes-10 > * { --bs-table-bg: #fff7ed; }
+.historico tbody tr.mes-11 > * { --bs-table-bg: #f0fdfa; }
+.historico tbody tr.mes-12 > * { --bs-table-bg: #fef2f2; }
+
+.historico tbody tr.linha-a-justificar > *,
+.linha-a-justificar {
+  --bs-table-bg: #fffbeb;
+  background: #fffbeb;
+}
+
+.historico tbody tr.linha-a-lancar > *,
+.linha-a-lancar {
+  --bs-table-bg: #f5f9ff;
+  background: #f5f9ff;
+}
+
+.campo-pendente {
+  outline: 1px dashed #e0a800;
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.hint-pendente {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: #856404;
+  font-weight: 600;
+}
+
+.alerta-dispensa {
+  margin: 1rem 0 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: 10px;
+  border: 1px solid #ffe08a;
+  background: #fff8e1;
+  color: #856404;
+  max-width: 640px;
+}
+
+.alerta-dispensa strong {
+  display: block;
+  margin-bottom: 0.2rem;
+}
+
 .acoes {
   display: flex;
   gap: 0.75rem;
