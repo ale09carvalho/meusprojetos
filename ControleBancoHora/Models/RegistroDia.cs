@@ -33,6 +33,11 @@ public class RegistroDia
     public bool SaidaAntecipadaJustificada { get; set; }
 
     /// <summary>
+    /// Compensação de banco de horas (ex.: Diex): sem ponto e desconta a jornada do saldo.
+    /// </summary>
+    public bool CompensacaoBancoHoras { get; set; }
+
+    /// <summary>
     /// Justificativa (consulta, dispensa, atestado, declaração etc.).
     /// </summary>
     public string? Observacao { get; set; }
@@ -50,6 +55,7 @@ public class RegistroDia
     /// <summary>Dia útil criado automaticamente, ainda sem horários lançados.</summary>
     public bool PendenteLancamento =>
         !DispensaMedica &&
+        !CompensacaoBancoHoras &&
         Entrada == default &&
         SaidaAlmoco == default &&
         RetornoAlmoco == default &&

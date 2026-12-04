@@ -42,7 +42,10 @@ public class RegistrarModel(
 
     public string? AnexoAtual => Input.AnexoNomeOriginal;
 
-    public bool DiaHomeOffice => !Input.DispensaMedica && (calculator.EhHomeOfficeSexta(Input.Data) || Input.HomeOffice);
+    public bool DiaHomeOffice =>
+        !Input.DispensaMedica &&
+        !Input.CompensacaoBancoHoras &&
+        (calculator.EhHomeOfficeSexta(Input.Data) || Input.HomeOffice);
 
     public HomeOfficeSextaOptions HomeOfficeSexta => _jornada.HomeOfficeSexta;
 
@@ -87,9 +90,13 @@ public class RegistrarModel(
 
     public async Task<IActionResult> OnPostAsync()
     {
-        if (Input.DispensaMedica)
+        if (Input.CompensacaoBancoHoras)
+            Input.DispensaMedica = false;
+
+        if (Input.DispensaMedica || Input.CompensacaoBancoHoras)
         {
             Input.HomeOffice = false;
+            Input.SaidaAntecipadaJustificada = false;
             Input.Entrada = default;
             Input.SaidaAlmoco = default;
             Input.RetornoAlmoco = default;
@@ -176,6 +183,7 @@ public class RegistrarModel(
             existente.HomeOffice = registro.HomeOffice;
             existente.DispensaMedica = registro.DispensaMedica;
             existente.SaidaAntecipadaJustificada = registro.SaidaAntecipadaJustificada;
+            existente.CompensacaoBancoHoras = registro.CompensacaoBancoHoras;
             existente.Observacao = registro.Observacao;
             salvo = existente;
         }
@@ -212,7 +220,9 @@ public class RegistrarModel(
         }
 
         var resumo = calculator.CalcularDia(salvo);
-        TempData["Mensagem"] = salvo.DispensaMedica
+        TempData["Mensagem"] = salvo.CompensacaoBancoHoras
+            ? $"Compensação de {salvo.Data:dd/MM/yyyy} salva. Descontado: {TempoHelper.FormatarMinutos(resumo.SaldoMinutos)} do banco."
+            : salvo.DispensaMedica
             ? $"Dispensa médica de {salvo.Data:dd/MM/yyyy} salva. Situação: {resumo.Status}." +
               (diasNoPeriodo > 0 ? $" Mesmo atestado aplicado a mais {diasNoPeriodo} dia(s) até {AplicarAte:dd/MM/yyyy}." : "")
             : $"Dia {salvo.Data:dd/MM/yyyy} salvo. Trabalhado: {TempoHelper.FormatarDuracao(resumo.MinutosTrabalhados)}. " +
@@ -336,6 +346,9 @@ public class RegistrarModel(
         [Display(Name = "Saída antecipada justificada (saldo devedor não entra no banco)")]
         public bool SaidaAntecipadaJustificada { get; set; }
 
+        [Display(Name = "Compensação de banco de horas")]
+        public bool CompensacaoBancoHoras { get; set; }
+
         [Display(Name = "Observação / justificativa")]
         [StringLength(500)]
         public string? Observacao { get; set; }
@@ -353,8 +366,9 @@ public class RegistrarModel(
             RetornoAlmoco = RetornoAlmoco,
             Saida = Saida,
             HomeOffice = HomeOffice,
-            DispensaMedica = DispensaMedica,
-            SaidaAntecipadaJustificada = SaidaAntecipadaJustificada && !DispensaMedica,
+            DispensaMedica = DispensaMedica && !CompensacaoBancoHoras,
+            SaidaAntecipadaJustificada = SaidaAntecipadaJustificada && !DispensaMedica && !CompensacaoBancoHoras,
+            CompensacaoBancoHoras = CompensacaoBancoHoras,
             Observacao = Observacao,
             AnexoNomeOriginal = AnexoNomeOriginal,
             AnexoArquivo = AnexoArquivo
@@ -371,6 +385,7 @@ public class RegistrarModel(
             HomeOffice = r.HomeOffice,
             DispensaMedica = r.DispensaMedica,
             SaidaAntecipadaJustificada = r.SaidaAntecipadaJustificada,
+            CompensacaoBancoHoras = r.CompensacaoBancoHoras,
             Observacao = r.Observacao,
             AnexoNomeOriginal = r.AnexoNomeOriginal,
             AnexoArquivo = r.AnexoArquivo

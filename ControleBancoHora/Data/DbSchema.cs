@@ -13,6 +13,7 @@ public static class DbSchema
         await EnsureColumnAsync(db, "Registros", "HomeOffice", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Registros", "DispensaMedica", "INTEGER NOT NULL DEFAULT 0");
         await EnsureColumnAsync(db, "Registros", "SaidaAntecipadaJustificada", "INTEGER NOT NULL DEFAULT 0");
+        await EnsureColumnAsync(db, "Registros", "CompensacaoBancoHoras", "INTEGER NOT NULL DEFAULT 0");
     }
 
     private static async Task EnsureColumnAsync(AppDbContext db, string table, string column, string sqlType)

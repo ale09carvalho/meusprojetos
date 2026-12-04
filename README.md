@@ -28,10 +28,12 @@ Com base nesses horários, o app calcula as horas trabalhadas, o saldo do dia e 
 ## Regras de cálculo
 
 ```text
-Horas trabalhadas = (saída almoço − entrada) + (saída − retorno almoço)
-Saldo do dia      = horas trabalhadas − 8h
-Banco de horas    = soma dos saldos de todos os dias
+Horas trabalhadas (expediente integral) = (saída − entrada) − 1h de almoço
+Saldo do dia                            = horas trabalhadas − 8h
+Banco de horas                          = soma dos saldos de todos os dias
 ```
+
+No expediente integral o almoço conta sempre **1 hora**, mesmo quando o ponto registra um intervalo maior ou menor. Os horários lançados permanecem como foram registrados.
 
 | Resultado | Significado |
 |-----------|-------------|

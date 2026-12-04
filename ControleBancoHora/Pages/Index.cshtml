@@ -1,4 +1,4 @@
-﻿@page
+@page
 @model ControleBancoHora.Pages.IndexModel
 @using ControleBancoHora.Services
 @{
@@ -85,7 +85,11 @@
                         <td>
                             @if (dia.EhFeriado)
                             {
-                                <span class="badge-dispensa">Feriado</span>
+                                <span class="badge-dispensa">@dia.RotuloSemExpediente</span>
+                            }
+                            else if (dia.EhCompensacao)
+                            {
+                                <span class="badge-compensacao">Compensação</span>
                             }
                             else if (r.DispensaMedica)
                             {
@@ -106,6 +110,10 @@
                         @if (dia.EhFeriado)
                         {
                             <td colspan="4" class="text-muted text-center">@dia.Feriado — sem expediente</td>
+                        }
+                        else if (dia.EhCompensacao)
+                        {
+                            <td colspan="4" class="text-muted text-center">Compensação de banco de horas — sem expediente</td>
                         }
                         else if (r.DispensaMedica)
                         {
@@ -128,12 +136,18 @@
                             <td>@r.RetornoAlmoco.ToString("HH:mm")</td>
                             <td>@r.Saida.ToString("HH:mm")</td>
                         }
-                        <td>@(dia.SemPonto ? "—" : TempoHelper.FormatarDuracao(dia.MinutosTrabalhados))</td>
+                        <td>@(dia.SemPonto && !dia.EhCompensacao ? "—" : TempoHelper.FormatarDuracao(dia.MinutosTrabalhados))</td>
                         @if (dia.SaldoAbonado)
                         {
                             <td class="text-muted text-nowrap" title="Saldo devedor compensado pela justificativa — não entra no banco">
                                 <s>@TempoHelper.FormatarMinutos(dia.SaldoMinutos)</s>
                                 <div class="small">abonado</div>
+                            </td>
+                        }
+                        else if (dia.EhCompensacao)
+                        {
+                            <td class="text-danger fw-semibold" title="Compensação autorizada — desconta do banco de horas">
+                                @TempoHelper.FormatarMinutos(dia.SaldoMinutos)
                             </td>
                         }
                         else

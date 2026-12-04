@@ -5,6 +5,8 @@
     ViewData["Title"] = Model.LancamentoPendente ? "Lançar registro" : Model.Editando ? "Editar registro" : "Lançar registro";
     var ho = Model.HomeOfficeSexta;
     var dispensa = Model.Input.DispensaMedica;
+    var compensacao = Model.Input.CompensacaoBancoHoras;
+    var semHorarios = dispensa || compensacao;
 }
 
 <section class="form-registro">
@@ -17,7 +19,7 @@
         <div class="alert alert-danger">@Model.Erro</div>
     }
 
-    <div class="alerta-home-office @(Model.DiaHomeOffice && !dispensa ? "" : "d-none")" id="alerta-home-office">
+    <div class="alerta-home-office @(Model.DiaHomeOffice && !semHorarios ? "" : "d-none")" id="alerta-home-office">
         <strong>Sexta — manhã presencial · tarde home office</strong>
         <p class="mb-0">
             Manhã no local · tarde VPN @ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm")
@@ -33,6 +35,13 @@
         </p>
     </div>
 
+    <div class="alerta-dispensa @(compensacao ? "" : "d-none")" id="alerta-compensacao">
+        <strong>Compensação de banco de horas</strong>
+        <p class="mb-0">
+            Sem expediente. Desconta 8h do saldo. Informe o Diex/autorização e anexe o documento.
+        </p>
+    </div>
+
     <form method="post" enctype="multipart/form-data" class="card-form" id="form-registro">
         <input type="hidden" asp-for="Input.Id" />
         <input type="hidden" asp-for="Input.AnexoNomeOriginal" />
@@ -45,12 +54,17 @@
             <span asp-validation-for="Input.Data" class="text-danger"></span>
         </div>
 
-        <div class="form-check mb-3">
+        <div class="form-check mb-2">
             <input class="form-check-input" asp-for="Input.DispensaMedica" id="campo-dispensa" />
             <label class="form-check-label" asp-for="Input.DispensaMedica"></label>
         </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input" asp-for="Input.CompensacaoBancoHoras" id="campo-compensacao" />
+            <label class="form-check-label" asp-for="Input.CompensacaoBancoHoras"></label>
+            <div class="form-text">Usa horas do banco (desconta a jornada do dia). Anexe o Diex ou autorização.</div>
+        </div>
 
-        <div id="bloco-horarios" class="@(dispensa ? "d-none" : "")">
+        <div id="bloco-horarios" class="@(semHorarios ? "d-none" : "")">
             <div class="row g-3">
                 <div class="col-md-6">
                     <label asp-for="Input.Entrada" class="form-label"></label>
@@ -125,19 +139,19 @@
             </div>
         </div>
 
-        <div class="dica @(dispensa ? "d-none" : "")" id="dica-calculo">
+        <div class="dica @(semHorarios ? "d-none" : "")" id="dica-calculo">
             @if (Model.DiaHomeOffice)
             {
                 <text>Cálculo: (saída manhã − entrada) + @ho.Inicio.ToString("HH:mm")–@ho.Fim.ToString("HH:mm") home office − 8h</text>
             }
             else
             {
-                <text>Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h</text>
+                <text>Cálculo: (saída − entrada) − 1h de almoço − 8h. O almoço conta sempre 1h.</text>
             }
         </div>
 
         <div class="acoes mt-3">
-            <button type="submit" class="btn btn-primary">@(dispensa ? "Salvar justificativa" : "Salvar e calcular")</button>
+            <button type="submit" class="btn btn-primary">@(compensacao ? "Salvar compensação" : dispensa ? "Salvar justificativa" : "Salvar e calcular")</button>
             <a class="btn btn-outline-secondary" asp-page="/Index">Cancelar</a>
         </div>
     </form>
@@ -158,9 +172,11 @@
 
             const data = document.getElementById('campo-data');
             const dispensa = document.getElementById('campo-dispensa');
+            const compensacao = document.getElementById('campo-compensacao');
             const homeHidden = document.querySelector('[name="Input.HomeOffice"]');
             const alerta = document.getElementById('alerta-home-office');
             const alertaDispensa = document.getElementById('alerta-dispensa');
+            const alertaCompensacao = document.getElementById('alerta-compensacao');
             const blocoHorarios = document.getElementById('bloco-horarios');
             const blocoObs = document.getElementById('bloco-obs');
             const blocoAnexo = document.getElementById('bloco-anexo');
@@ -177,6 +193,7 @@
             const hints = ['hint-manha', 'hint-saida-almoco'].map(id => document.getElementById(id));
             const camposTarde = document.querySelectorAll('.campo-tarde');
             const hintTardeHo = document.getElementById('hint-tarde-ho');
+            const obsCompensacao = 'Compensação de banco de horas — DIEx nº 1501-SG3/DOC (EB: 64480.002118/2026-47), 8h em 03/12/2026.';
 
             function parseLocalDate(value) {
                 if (!value) return null;
@@ -221,7 +238,7 @@
                 if (dica) {
                     dica.textContent = isHo
                         ? `Cálculo: (saída manhã − entrada) + ${inicioHo}–${fimHo} home office − 8h`
-                        : 'Cálculo: (saída almoço − entrada) + (saída − retorno almoço) − 8h';
+                        : 'Cálculo: (saída − entrada) − 1h de almoço − 8h. O almoço conta sempre 1h.';
                 }
 
                 if (!forcarHorarios) {
@@ -245,32 +262,48 @@
                 }
             }
 
-            function aplicarDispensa(isDispensa) {
+            function aplicarModoSemHorario() {
+                const isDispensa = !!(dispensa && dispensa.checked);
+                const isCompensacao = !!(compensacao && compensacao.checked);
+                const semHorario = isDispensa || isCompensacao;
+
                 if (alertaDispensa) alertaDispensa.classList.toggle('d-none', !isDispensa);
-                if (blocoHorarios) blocoHorarios.classList.toggle('d-none', isDispensa);
-                if (dica) dica.classList.toggle('d-none', isDispensa);
-                if (blocoObs) blocoObs.classList.toggle('campo-pendente', isDispensa);
-                if (blocoAnexo) blocoAnexo.classList.toggle('campo-pendente', isDispensa);
+                if (alertaCompensacao) alertaCompensacao.classList.toggle('d-none', !isCompensacao);
+                if (blocoHorarios) blocoHorarios.classList.toggle('d-none', semHorario);
+                if (dica) dica.classList.toggle('d-none', semHorario);
+                if (blocoObs) blocoObs.classList.toggle('campo-pendente', semHorario);
+                if (blocoAnexo) blocoAnexo.classList.toggle('campo-pendente', semHorario);
                 if (hintObs) hintObs.classList.toggle('d-none', !isDispensa);
                 if (hintAnexo) hintAnexo.classList.toggle('d-none', !isDispensa);
                 if (blocoPeriodo) blocoPeriodo.classList.toggle('d-none', !isDispensa);
-                if (btnSubmit) btnSubmit.textContent = isDispensa ? 'Salvar justificativa' : 'Salvar e calcular';
 
-                if (isDispensa) {
+                if (btnSubmit) {
+                    btnSubmit.textContent = isCompensacao
+                        ? 'Salvar compensação'
+                        : isDispensa
+                        ? 'Salvar justificativa'
+                        : 'Salvar e calcular';
+                }
+
+                if (semHorario) {
                     if (alerta) alerta.classList.add('d-none');
                     if (homeHidden) homeHidden.value = 'false';
-                    if (obs && (!obs.value || obs.value === obsHo))
+                    if (isDispensa && obs && (!obs.value || obs.value === obsHo || obs.value === obsCompensacao))
                         obs.value = obsDispensa;
-                } else {
-                    if (obs && obs.value === obsDispensa) obs.value = '';
-                    atualizarPorData(false, preencherPadrao);
+                    if (isCompensacao && obs && (!obs.value || obs.value === obsHo || obs.value === obsDispensa))
+                        obs.value = obsCompensacao;
+                    return;
                 }
+
+                if (obs && (obs.value === obsDispensa || obs.value === obsCompensacao))
+                    obs.value = '';
+                atualizarPorData(false, preencherPadrao);
             }
 
-            function atualizarPorData(respeitarDispensa, forcarHorarios) {
+            function atualizarPorData(respeitarModo, forcarHorarios) {
                 if (!data) return;
-                if (respeitarDispensa !== false && dispensa && dispensa.checked) {
-                    aplicarDispensa(true);
+                if (respeitarModo !== false && ((dispensa && dispensa.checked) || (compensacao && compensacao.checked))) {
+                    aplicarModoSemHorario();
                     return;
                 }
                 aplicarHomeOffice(ehHomeOffice(data.value), !!forcarHorarios);
@@ -278,7 +311,14 @@
 
             if (dispensa) {
                 dispensa.addEventListener('change', function () {
-                    aplicarDispensa(dispensa.checked);
+                    if (dispensa.checked && compensacao) compensacao.checked = false;
+                    aplicarModoSemHorario();
+                });
+            }
+            if (compensacao) {
+                compensacao.addEventListener('change', function () {
+                    if (compensacao.checked && dispensa) dispensa.checked = false;
+                    aplicarModoSemHorario();
                 });
             }
             if (data) data.addEventListener('change', function () { atualizarPorData(true, true); });
